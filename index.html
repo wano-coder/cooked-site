@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How Cooked Am I?</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        /* ========== CSS Variables ========== */
+        :root {
+            --neon: #ff2d55;
+            --neon-rgb: 255, 45, 85;
+            --bg: #08080f;
+            --surface: rgba(255,255,255,0.04);
+            --surface-border: rgba(255,255,255,0.08);
+            --text: #f0f0f5;
+            --text-muted: rgba(255,255,255,0.45);
+            --card-radius: 28px;
+            --transition: 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        /* ========== Reset & Base ========== */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+            height: 100dvh;
+            width: 100vw;
+            -webkit-font-smoothing: antialiased;
+        }
+        h1, h2, h3 { font-family: 'Space Grotesk', sans-serif; }
+        button { font-family: 'Outfit', sans-serif; cursor: pointer; border: none; outline: none; }
+        input { font-family: 'Outfit', sans-serif; }
+
+        /* ========== Background Layers ========== */
+        .bg-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.25;
+            will-change: transform;
+        }
+        .blob-1 {
+            width: 500px; height: 500px;
+            background: var(--neon);
+            top: -10%; left: -5%;
+            animation: blobDrift1 22s ease-in-out infinite alternate;
+        }
+        .blob-2 {
+            width: 400px; height: 400px;
+            background: #7c3aed;
+            bottom: -10%; right: -5%;
+            animation: blobDrift2 28s ease-in-out infinite alternate;
+        }
+        .blob-3 {
+            width: 350px; height: 350px;
+            background: #06b6d4;
+            top: 40%; left: 50%;
+            animation: blobDrift3 25s ease-in-out infinite alternate;
+        }
+        @keyframes blobDrift1 {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(15vw, 20vh) scale(1.2); }
+            100% { transform: translate(5vw, 35vh) scale(0.9); }
+        }
+        @keyframes blobDrift2 {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-20vw, -15vh) scale(1.3); }
+            100% { transform: translate(-10vw, -30vh) scale(0.85); }
+        }
+        @keyframes blobDrift3 {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-30%, -70%) scale(1.15); }
+            100% { transform: translate(-70%, -30%) scale(0.95); }
+        }
+        #particleCanvas {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.6) 100%);
+        }
+
+        /* ========== Sections ========== */
+        .section {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            padding: 24px;
+            opacity: 0;
+            transform: scale(0.96);
+            pointer-events: none;
+            transition: opacity 0.55s ease, transform 0.55s ease;
+            z-index: 5;
+            overflow-y: auto;
+        }
+        .section.active {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: all;
+        }
+
+        /* ========== Floating Shapes (Hero) ========== */
+        .floating-shapes {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .shape {
+            position: absolute;
+            border: 1px solid rgba(255,255,255,0.06);
+            background: rgba(255,255,255,0.02);
+            backdrop-filter: blur(2px);
+        }
+        .shape-1 {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            top: 12%; left: 8%;
+            animation: floatShape 18s ease-in-out infinite;
+        }
+        .shape-2 {
+            width: 60px; height: 60px;
+            border-radius: 12px;
+            top: 20%; right: 12%;
+            transform: rotate(45deg);
+            animation: floatShape 14s ease-in-out infinite reverse;
+        }
+        .shape-3 {
+            width: 200px; height: 200px;
+            border-radius: 50%;
+            bottom: 15%; right: 5%;
+            border-color: rgba(var(--neon-rgb), 0.1);
+            background: rgba(var(--neon-rgb), 0.02);
+            animation: floatShape 22s ease-in-out infinite;
+            animation-delay: -5s;
+        }
+        .shape-4 {
+            width: 40px; height: 40px;
+            border-radius: 8px;
+            bottom: 25%; left: 15%;
+            transform: rotate(30deg);
+            animation: floatShape 16s ease-in-out infinite;
+            animation-delay: -8s;
+        }
+        .shape-5 {
+            width: 90px; height: 90px;
+            border-radius: 50%;
+            top: 55%; left: 3%;
+            border-color: rgba(124,58,237,0.12);
+            animation: floatShape 20s ease-in-out infinite reverse;
+            animation-delay: -3s;
+        }
+        .shape-6 {
+            width: 50px; height: 50px;
+            border-radius: 14px;
+            top: 8%; left: 55%;
+            transform: rotate(60deg);
+            animation: floatShape 17s ease-in-out infinite;
+            animation-delay: -10s;
+        }
+        @keyframes floatShape {
+            0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
+            25% { transform: translateY(-20px) rotate(calc(var(--rot, 0deg) + 5deg)); }
+            50% { transform: translateY(-8px) rotate(calc(var(--rot, 0deg) - 3deg)); }
+            75% { transform: translateY(-25px) rotate(calc(var(--rot, 0deg) + 2deg)); }
+        }
+        .shape-2 { --rot: 45deg; }
+        .shape-4 { --rot: 30deg; }
+        .shape-6 { --rot: 60deg; }
+
+        /* ========== Hero Section ========== */
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            max-width: 700px;
+            will-change: transform;
+            transition: transform 0.15s ease-out;
+        }
+        .hero-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 100px;
+            background: rgba(var(--neon-rgb), 0.1);
+            border: 1px solid rgba(var(--neon-rgb), 0.25);
+            color: var(--neon);
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 28px;
+            animation: fadeInUp 0.8s ease both;
+            animation-delay: 0.2s;
+        }
+        .hero-title {
+            font-size: clamp(2.8rem, 8vw, 5.5rem);
+            font-weight: 700;
+            line-height: 1.05;
+            margin-bottom: 20px;
+            animation: fadeInUp 0.8s ease both;
+            animation-delay: 0.35s;
+        }
+        .hero-title .accent {
+            background: linear-gradient(135deg, var(--neon), #ff6b8a, #c850c0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hero-subtitle {
+            font-size: clamp(1rem, 2.5vw, 1.25rem);
+            color: var(--text-muted);
+            font-weight: 300;
+            margin-bottom: 44px;
+            animation: fadeInUp 0.8s ease both;
+            animation-delay: 0.5s;
+        }
+        .hero-actions {
+            animation: fadeInUp 0.8s ease both;
+            animation-delay: 0.65s;
+        }
+
+        /* ========== Buttons ========== */
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 18px 40px;
+            background: var(--neon);
+            color: #fff;
+            font-size: 1.05rem;
+            font-weight: 600;
+            border-radius: 16px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(var(--neon-rgb), 0.3), 0 4px 15px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.2), transparent);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 0 35px rgba(var(--neon-rgb), 0.45), 0 8px 25px rgba(0,0,0,0.4);
+        }
+        .btn-primary:hover::before { opacity: 1; }
+        .btn-primary:active { transform: translateY(1px) scale(0.98); }
+        .btn-primary .btn-icon {
+            transition: transform 0.3s ease;
+        }
+        .btn-primary:hover .btn-icon {
+            transform: translateX(4px);
+        }
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 14px 28px;
+            background: var(--surface);
+            border: 1px solid var(--surface-border);
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            font-weight: 500;
+            border-radius: 14px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        .btn-secondary:hover {
+            background: rgba(255,255,255,0.08);
+            color: var(--text);
+            border-color: rgba(255,255,255,0.15);
+        }
+        .btn-secondary:active { transform: scale(0.97); }
+        .btn-secondary:disabled {
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        /* ========== Quiz Section ========== */
+        .quiz-container {
+            width: 100%;
+            max-width: 560px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 28px;
+        }
+        .progress-wrapper {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .progress-bar {
+            flex: 1;
+            height: 6px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 100px;
+            overflow: hidden;
+            position: relative;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 20%;
+            background: var(--neon);
+            border-radius: 100px;
+            transition: width 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            box-shadow: 0 0 12px rgba(var(--neon-rgb), 0.5);
+            position: relative;
+        }
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            right: 0; top: -2px;
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: var(--neon);
+            box-shadow: 0 0 10px var(--neon);
+        }
+        .progress-text {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            min-width: 40px;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ========== Quiz Card ========== */
+        .quiz-card {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--surface-border);
+            border-radius: var(--card-radius);
+            padding: 40px 36px;
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s ease-out, box-shadow 0.3s ease;
+            will-change: transform;
+        }
+        .quiz-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(var(--neon-rgb), 0.3), transparent);
+        }
+        .quiz-card:hover {
+            box-shadow: 0 0 40px rgba(var(--neon-rgb), 0.08);
+        }
+        .quiz-card-inner {
+            transition: transform 0.35s ease, opacity 0.35s ease;
+        }
+        .quiz-card-inner.exit-left {
+            transform: translateX(-40px) scale(0.96);
+            opacity: 0;
+        }
+        .quiz-card-inner.exit-right {
+            transform: translateX(40px) scale(0.96);
+            opacity: 0;
+        }
+        .quiz-card-inner.enter {
+            animation: cardEnter 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+        @keyframes cardEnter {
+            from { transform: translateX(40px) scale(0.96); opacity: 0; }
+            to { transform: translateX(0) scale(1); opacity: 1; }
+        }
+        @keyframes cardEnterReverse {
+            from { transform: translateX(-40px) scale(0.96); opacity: 0; }
+            to { transform: translateX(0) scale(1); opacity: 1; }
+        }
+
+        .q-icon {
+            width: 56px; height: 56px;
+            border-radius: 16px;
+            background: rgba(var(--neon-rgb), 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            color: var(--neon);
+            margin-bottom: 24px;
+        }
+        .q-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .q-desc {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 28px;
+            min-height: 22px;
+            transition: opacity 0.2s ease;
+        }
+        .slider-value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: var(--neon);
+            text-shadow: 0 0 30px rgba(var(--neon-rgb), 0.4);
+            margin-bottom: 20px;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+        .slider-value .unit {
+            font-size: 1.5rem;
+            font-weight: 400;
+            opacity: 0.6;
+            margin-left: 4px;
+        }
+
+        /* ========== Custom Range Slider ========== */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            border-radius: 100px;
+            outline: none;
+            cursor: pointer;
+            background: rgba(255,255,255,0.08);
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 30px; height: 30px;
+            border-radius: 50%;
+            background: var(--neon);
+            border: 3px solid var(--bg);
+            box-shadow: 0 0 15px rgba(var(--neon-rgb), 0.5), 0 0 30px rgba(var(--neon-rgb), 0.2);
+            transition: box-shadow 0.2s ease, transform 0.2s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            box-shadow: 0 0 20px rgba(var(--neon-rgb), 0.7), 0 0 40px rgba(var(--neon-rgb), 0.3);
+        }
+        input[type="range"]::-webkit-slider-thumb:active {
+            transform: scale(1.05);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            background: var(--neon);
+            border: 3px solid var(--bg);
+            box-shadow: 0 0 15px rgba(var(--neon-rgb), 0.5);
+            cursor: pointer;
+        }
+        input[type="range"]::-moz-range-track {
+            height: 8px;
+            border-radius: 100px;
+            background: rgba(255,255,255,0.08);
+            border: none;
+        }
+        input[type="range"]::-moz-range-progress {
+            height: 8px;
+            border-radius: 100px;
+            background: var(--neon);
+        }
+        .slider-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            opacity: 0.6;
+        }
+
+        /* ========== Quiz Nav ========== */
+        .quiz-nav {
+            display: flex;
+            gap: 14px;
+            width: 100%;
+            justify-content: space-between;
+        }
+        .quiz-nav .btn-primary { flex: 1; justify-content: center; }
+        .quiz-nav .btn-secondary { flex-shrink: 0; }
+
+        /* ========== Result Section ========== */
+        .result-container {
+            text-align: center;
+            max-width: 600px;
+            width: 100%;
+        }
+        .result-score-wrap {
+            margin-bottom: 16px;
+            opacity: 0;
+            transform: scale(0.5) rotate(-5deg);
+            transition: all 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .result-score-wrap.revealed {
+            opacity: 1;
+            transform: scale(1) rotate(0deg);
+        }
+        .result-score-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        .result-score {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(5rem, 15vw, 9rem);
+            font-weight: 700;
+            line-height: 1;
+            color: var(--neon);
+            text-shadow: 0 0 40px rgba(var(--neon-rgb), 0.5), 0 0 80px rgba(var(--neon-rgb), 0.2);
+        }
+        .result-score-max {
+            font-size: 1.5rem;
+            font-weight: 300;
+            opacity: 0.4;
+        }
+        .result-title-wrap {
+            margin-bottom: 16px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.6s ease 0.4s;
+        }
+        .result-title-wrap.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .result-emoji {
+            font-size: 2.5rem;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .result-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(1.5rem, 4vw, 2.2rem);
+            font-weight: 700;
+        }
+        .result-roast {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            font-weight: 300;
+            line-height: 1.6;
+            max-width: 440px;
+            margin: 0 auto 40px;
+            opacity: 0;
+            transform: translateY(15px);
+            transition: all 0.6s ease 0.7s;
+        }
+        .result-roast.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .result-actions {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+            opacity: 0;
+            transform: translateY(15px);
+            transition: all 0.6s ease 0.95s;
+        }
+        .result-actions.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .result-breakdown {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin: 0 auto 36px;
+            max-width: 400px;
+            opacity: 0;
+            transform: translateY(15px);
+            transition: all 0.6s ease 0.85s;
+        }
+        .result-breakdown.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .breakdown-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.85rem;
+        }
+        .breakdown-label {
+            width: 100px;
+            text-align: right;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+        .breakdown-bar-bg {
+            flex: 1;
+            height: 6px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 100px;
+            overflow: hidden;
+        }
+        .breakdown-bar {
+            height: 100%;
+            border-radius: 100px;
+            background: var(--neon);
+            width: 0%;
+            transition: width 1s ease 1.2s;
+            box-shadow: 0 0 8px rgba(var(--neon-rgb), 0.4);
+        }
+        .breakdown-val {
+            width: 30px;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        /* ========== Toast ========== */
+        .toast {
+            position: fixed;
+            bottom: -80px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            padding: 14px 28px;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 14px;
+            color: var(--text);
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: bottom 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            white-space: nowrap;
+        }
+        .toast.show { bottom: 32px; }
+        .toast i { color: #00ff88; }
+
+        /* ========== Confetti Canvas ========== */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        /* ========== Animations ========== */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* ========== Reduced Motion ========== */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* ========== Mobile ========== */
+        @media (max-width: 640px) {
+            .quiz-card { padding: 28px 22px; border-radius: 22px; }
+            .slider-value { font-size: 2.8rem; }
+            .q-title { font-size: 1.25rem; }
+            .quiz-nav { flex-direction: column-reverse; }
+            .quiz-nav .btn-primary, .quiz-nav .btn-secondary { width: 100%; justify-content: center; }
+            .shape { display: none; }
+            .shape-1, .shape-3 { display: block; opacity: 0.5; }
+            .result-actions { flex-direction: column; }
+            .result-actions .btn-primary,
+            .result-actions .btn-secondary { width: 100%; justify-content: center; }
+            .breakdown-label { width: 70px; font-size: 0.75rem; }
+            input[type="range"]::-webkit-slider-thumb { width: 36px; height: 36px; }
+        }
+        @media (max-width: 380px) {
+            .hero-title { font-size: 2.2rem; }
+            .btn-primary { padding: 16px 28px; font-size: 0.95rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Layers -->
+    <div class="bg-layer">
+        <div class="blob blob-1" id="blob1"></div>
+        <div class="blob blob-2" id="blob2"></div>
+        <div class="blob blob-3" id="blob3"></div>
+    </div>
+    <canvas id="particleCanvas"></canvas>
+    <div class="vignette"></div>
+
+    <!-- ====== HERO SECTION ====== -->
+    <section id="hero" class="section active">
+        <div class="floating-shapes">
+            <div class="shape shape-1"></div>
+            <div class="shape shape-2"></div>
+            <div class="shape shape-3"></div>
+            <div class="shape shape-4"></div>
+            <div class="shape shape-5"></div>
+            <div class="shape shape-6"></div>
+        </div>
+        <div class="hero-content" id="heroContent">
+            <div class="hero-badge">FREE LIFE DIAGNOSTIC</div>
+            <h1 class="hero-title">
+                <span class="accent">HOW COOKED</span><br>AM I?
+            </h1>
+            <p class="hero-subtitle">Find out your life damage level in 10 seconds</p>
+            <div class="hero-actions">
+                <button class="btn-primary" id="startBtn">
+                    <span>Start Diagnosis</span>
+                    <i class="fas fa-arrow-right btn-icon"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ====== QUIZ SECTION ====== -->
+    <section id="quiz" class="section">
+        <div class="quiz-container">
+            <div class="progress-wrapper">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <span class="progress-text" id="progressText">1 / 5</span>
+            </div>
+            <div class="quiz-card" id="quizCard">
+                <div class="quiz-card-inner" id="quizCardInner"></div>
+            </div>
+            <div class="quiz-nav">
+                <button class="btn-secondary" id="prevBtn" disabled>
+                    <i class="fas fa-arrow-left"></i> Back
+                </button>
+                <button class="btn-primary" id="nextBtn">
+                    <span>Next</span>
+                    <i class="fas fa-arrow-right btn-icon"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ====== RESULT SECTION ====== -->
+    <section id="result" class="section">
+        <div class="result-container" id="resultContainer"></div>
+    </section>
+
+    <!-- Toast -->
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toastText">Copied to clipboard!</span>
+    </div>
+
+    <!-- Confetti Canvas -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <script>
+    /* ==========================================================
+       HOW COOKED AM I? — All logic in one script block
+       ========================================================== */
+
+    // ---- Question Data ----
+    const questions = [
+        {
+            icon: 'fa-clipboard-check',
+            title: 'Class Attendance',
+            desc: 'How often do you actually show up?',
+            min: 0, max: 100, step: 5, value: 75, unit: '%',
+            labels: [
+                { max: 20, text: 'Are you even enrolled?' },
+                { max: 50, text: 'Part-time student energy' },
+                { max: 80, text: 'Showing up, mostly' },
+                { max: 101, text: 'Perfect attendance warrior' }
+            ]
+        },
+        {
+            icon: 'fa-file-lines',
+            title: 'Assignments Completed',
+            desc: 'Out of 10, how many did you actually do?',
+            min: 0, max: 10, step: 1, value: 5, unit: '/ 10',
+            labels: [
+                { max: 2, text: 'Existential crisis mode' },
+                { max: 5, text: 'Selective submission strategy' },
+                { max: 8, text: 'Mostly on track' },
+                { max: 11, text: 'Overachiever detected' }
+            ]
+        },
+        {
+            icon: 'fa-moon',
+            title: 'Sleep Per Night',
+            desc: 'How many hours of sleep are you running on?',
+            min: 0, max: 12, step: 0.5, value: 6, unit: 'hrs',
+            labels: [
+                { max: 3, text: 'Walking corpse status' },
+                { max: 5, text: 'Running on fumes and spite' },
+                { max: 8, text: 'Functioning human being' },
+                { max: 13, text: 'Hibernation mode activated' }
+            ]
+        },
+        {
+            icon: 'fa-hourglass-half',
+            title: 'Days Until Deadline',
+            desc: 'How long until your next big thing is due?',
+            min: 0, max: 30, step: 1, value: 3, unit: 'days',
+            labels: [
+                { max: 0, text: 'It was due yesterday...' },
+                { max: 3, text: 'Panic mode: engaged' },
+                { max: 7, text: 'Sweating but surviving' },
+                { max: 31, text: 'Living in the future, nice' }
+            ]
+        },
+        {
+            icon: 'fa-brain',
+            title: 'Current Stress Level',
+            desc: 'On a scale of 1 to 10, how fried is your brain?',
+            min: 1, max: 10, step: 1, value: 7, unit: '/ 10',
+            labels: [
+                { max: 3, text: 'Zen master energy' },
+                { max: 5, text: 'Manageable chaos' },
+                { max: 8, text: 'Hair is falling out slowly' },
+                { max: 11, text: 'Maximum overdrive achieved' }
+            ]
+        }
+    ];
+
+    // ---- Result Definitions ----
+    const results = [
+        {
+            min: 0, max: 20,
+            emoji: '🧊', title: 'Ice Cold',
+            roast: "Bro is actually organized. You have a routine AND you follow it? Who even are you?",
+            neon: '#00f0ff', neonRgb: '0, 240, 255',
+            blob1: '#00f0ff', blob2: '#0088cc', blob3: '#00ffaa'
+        },
+        {
+            min: 21, max: 40,
+            emoji: '🙂', title: 'Lightly Toasted',
+            roast: "Minor turbulence detected. You'll survive. Probably. One all-nighter away from the danger zone though.",
+            neon: '#00ff88', neonRgb: '0, 255, 136',
+            blob1: '#00ff88', blob2: '#00cc66', blob3: '#88ff00'
+        },
+        {
+            min: 41, max: 60,
+            emoji: '🍳', title: 'Medium Rare Stress',
+            roast: "The presentation has 3 slides and 2 of them are the title page. You're functioning on vibes and energy drinks.",
+            neon: '#ffaa00', neonRgb: '255, 170, 0',
+            blob1: '#ffaa00', blob2: '#ff8800', blob3: '#ffcc44'
+        },
+        {
+            min: 61, max: 80,
+            emoji: '🔥', title: 'Deep Fried',
+            roast: "Your browser has 47 tabs open and none of them are the assignment. You just googled 'is 2 hours of sleep enough' didn't you?",
+            neon: '#ff4444', neonRgb: '255, 68, 68',
+            blob1: '#ff4444', blob2: '#ff2200', blob3: '#ff6644'
+        },
+        {
+            min: 81, max: 100,
+            emoji: '☠️', title: 'Absolutely Burnt',
+            roast: "Your body is here but your soul left 3 deadlines ago. Even this website feels sorry for you.",
+            neon: '#ff0044', neonRgb: '255, 0, 68',
+            blob1: '#ff0044', blob2: '#cc0033', blob3: '#ff2266'
+        }
+    ];
+
+    // ---- State ----
+    let currentQ = 0;
+    let scores = questions.map(q => q.value);
+
+    // ---- DOM References ----
+    const heroSection = document.getElementById('hero');
+    const quizSection = document.getElementById('quiz');
+    const resultSection = document.getElementById('result');
+    const heroContent = document.getElementById('heroContent');
+    const startBtn = document.getElementById('startBtn');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    const quizCard = document.getElementById('quizCard');
+    const quizCardInner = document.getElementById('quizCardInner');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const resultContainer = document.getElementById('resultContainer');
+    const toast = document.getElementById('toast');
+    const toastText = document.getElementById('toastText');
+
+    // ---- Section Transitions ----
+    function showSection(section) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        // Small delay for exit animation
+        requestAnimationFrame(() => {
+            section.classList.add('active');
+        });
+    }
+
+    // ---- Hero Parallax ----
+    function initParallax() {
+        if (!window.matchMedia('(hover: hover)').matches) return;
+        document.addEventListener('mousemove', (e) => {
+            if (!heroSection.classList.contains('active')) return;
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight / 2;
+            const dx = (e.clientX - cx) / cx;
+            const dy = (e.clientY - cy) / cy;
+            heroContent.style.transform =
+                `perspective(1200px) rotateY(${dx * 4}deg) rotateX(${-dy * 4}deg) translateZ(10px)`;
+        });
+        document.addEventListener('mouseleave', () => {
+            heroContent.style.transform = 'perspective(1200px) rotateY(0) rotateX(0) translateZ(0)';
+        });
+    }
+
+    // ---- Quiz Card 3D Tilt ----
+    function initCardTilt() {
+        if (!window.matchMedia('(hover: hover)').matches) return;
+        quizCard.addEventListener('mousemove', (e) => {
+            const rect = quizCard.getBoundingClientRect();
+            const x = (e.clientX - rect.left) / rect.width - 0.5;
+            const y = (e.clientY - rect.top) / rect.height - 0.5;
+            quizCard.style.transform =
+                `perspective(800px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg)`;
+        });
+        quizCard.addEventListener('mouseleave', () => {
+            quizCard.style.transform = 'perspective(800px) rotateY(0) rotateX(0)';
+        });
+    }
+
+    // ---- Build Question HTML ----
+    function getQuestionHTML(idx) {
+        const q = questions[idx];
+        const displayVal = q.step < 1 ? parseFloat(q.value).toFixed(1) : q.value;
+        const label = q.labels.find(l => q.value <= l.max);
+        return `
+            <div class="q-icon"><i class="fas ${q.icon}"></i></div>
+            <h2 class="q-title">${q.title}</h2>
+            <p class="q-desc" id="qDesc">${label ? label.text : ''}</p>
+            <div class="slider-value" id="sliderVal">${displayVal}<span class="unit">${q.unit}</span></div>
+            <input type="range" id="slider" min="${q.min}" max="${q.max}" step="${q.step}" value="${q.value}">
+            <div class="slider-labels">
+                <span>${q.min}</span>
+                <span>${q.max}</span>
+            </div>
+        `;
+    }
+
+    // ---- Update Slider Fill ----
+    function updateSliderFill(slider) {
+        const pct = ((slider.value - slider.min) / (slider.max - slider.min)) * 100;
+        slider.style.background =
+            `linear-gradient(to right, var(--neon) ${pct}%, rgba(255,255,255,0.08) ${pct}%)`;
+    }
+
+    // ---- Show Question ----
+    function showQuestion(idx, direction) {
+        const q = questions[idx];
+        const dir = direction || 'forward';
+        const exitClass = dir === 'forward' ? 'exit-left' : 'exit-right';
+        const enterAnim = dir === 'forward' ? 'cardEnter' : 'cardEnterReverse';
+
+        // Exit animation
+        quizCardInner.classList.add(exitClass);
+
+        setTimeout(() => {
+            quizCardInner.classList.remove(exitClass, 'enter');
+            quizCardInner.style.animation = 'none';
+            quizCardInner.innerHTML = getQuestionHTML(idx);
+
+            // Force reflow
+            void quizCardInner.offsetHeight;
+
+            quizCardInner.style.animation = '';
+            quizCardInner.classList.add('enter');
+            quizCardInner.style.animationName = enterAnim;
+
+            // Update progress
+            progressFill.style.width = `${((idx + 1) / questions.length) * 100}%`;
+            progressText.textContent = `${idx + 1} / ${questions.length}`;
+
+            // Nav buttons
+            prevBtn.disabled = idx === 0;
+            const nextLabel = idx === questions.length - 1 ? 'See Result' : 'Next';
+            nextBtn.querySelector('span').textContent = nextLabel;
+            const nextIcon = nextBtn.querySelector('.btn-icon');
+            if (idx === questions.length - 1) {
+                nextIcon.className = 'fas fa-bolt btn-icon';
+            } else {
+                nextIcon.className = 'fas fa-arrow-right btn-icon';
+            }
+
+            // Wire up slider
+            const slider = document.getElementById('slider');
+            const valDisplay = document.getElementById('sliderVal');
+            const descDisplay = document.getElementById('qDesc');
+            updateSliderFill(slider);
+
+            slider.addEventListener('input', () => {
+                scores[idx] = parseFloat(slider.value);
+                const dv = q.step < 1 ? parseFloat(slider.value).toFixed(1) : slider.value;
+                valDisplay.innerHTML = `${dv}<span class="unit">${q.unit}</span>`;
+                updateSliderFill(slider);
+                const label = q.labels.find(l => parseFloat(slider.value) <= l.max);
+                if (label) descDisplay.textContent = label.text;
+            });
+        }, 300);
+    }
+
+    // ---- Calculate Score ----
+    function calculateScore() {
+        const [att, asn, sleep, days, stress] = scores;
+        const attScore = (100 - att) / 100 * 25;
+        const asnScore = (10 - asn) / 10 * 20;
+        const sleepScore = Math.min(15, Math.abs(8 - sleep) * 2.5);
+        const dayScore = Math.max(0, (30 - Math.min(days, 30)) / 30 * 20);
+        const stressScore = (stress - 1) / 9 * 20;
+        const total = Math.round(Math.min(100, Math.max(0, attScore + asnScore + sleepScore + dayScore + stressScore)));
+        return { total, att: Math.round(attScore), asn: Math.round(asnScore), sleep: Math.round(sleepScore), day: Math.round(dayScore), stress: Math.round(stressScore) };
+    }
+
+    // ---- Get Result ----
+    function getResult(score) {
+        return results.find(r => score >= r.min && score <= r.max) || results[results.length - 1];
+    }
+
+    // ---- Set Theme ----
+    function setTheme(neon, neonRgb, b1, b2, b3) {
+        document.documentElement.style.setProperty('--neon', neon);
+        document.documentElement.style.setProperty('--neon-rgb', neonRgb);
+        document.getElementById('blob1').style.background = b1;
+        document.getElementById('blob2').style.background = b2;
+        document.getElementById('blob3').style.background = b3;
+    }
+
+    // ---- Animate Score Counter ----
+    function animateCounter(el, target, duration) {
+        const start = performance.now();
+        function tick(now) {
+            const elapsed = now - start;
+            const progress = Math.min(elapsed / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            el.textContent = Math.round(eased * target);
+            if (progress < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+    }
+
+    // ---- Show Result ----
+    function showResult() {
+        const { total, att, asn, sleep, day, stress } = calculateScore();
+        const r = getResult(total);
+
+        // Set theme immediately
+        setTheme(r.neon, r.neonRgb, r.blob1, r.blob2, r.blob3);
+
+        // Build result HTML
+        resultContainer.innerHTML = `
+            <div class="result-score-wrap" id="scoreWrap">
+                <div class="result-score-label">Cooked Score</div>
+                <div class="result-score"><span id="scoreNum">0</span><span class="result-score-max"> / 100</span></div>
+            </div>
+            <div class="result-title-wrap" id="titleWrap">
+                <span class="result-emoji">${r.emoji}</span>
+                <h2 class="result-title">${r.title}</h2>
+            </div>
+            <p class="result-roast" id="roastText">${r.roast}</p>
+            <div class="result-breakdown" id="breakdown">
+                <div class="breakdown-row">
+                    <span class="breakdown-label">Attendance</span>
+                    <div class="breakdown-bar-bg"><div class="breakdown-bar" data-width="${att * 4}"></div></div>
+                    <span class="breakdown-val">${att}</span>
+                </div>
+                <div class="breakdown-row">
+                    <span class="breakdown-label">Assignments</span>
+                    <div class="breakdown-bar-bg"><div class="breakdown-bar" data-width="${asn * 5}"></div></div>
+                    <span class="breakdown-val">${asn}</span>
+                </div>
+                <div class="breakdown-row">
+                    <span class="breakdown-label">Sleep</span>
+                    <div class="breakdown-bar-bg"><div class="breakdown-bar" data-width="${sleep * (100/15)}"></div></div>
+                    <span class="breakdown-val">${sleep}</span>
+                </div>
+                <div class="breakdown-row">
+                    <span class="breakdown-label">Deadline</span>
+                    <div class="breakdown-bar-bg"><div class="breakdown-bar" data-width="${day * 5}"></div></div>
+                    <span class="breakdown-val">${day}</span>
+                </div>
+                <div class="breakdown-row">
+                    <span class="breakdown-label">Stress</span>
+                    <div class="breakdown-bar-bg"><div class="breakdown-bar" data-width="${stress * 5}"></div></div>
+                    <span class="breakdown-val">${stress}</span>
+                </div>
+            </div>
+            <div class="result-actions" id="resultActions">
+                <button class="btn-primary" id="shareBtn">
+                    <i class="fas fa-share-nodes"></i>
+                    <span>Share Result</span>
+                </button>
+                <button class="btn-secondary" id="retryBtn">
+                    <i class="fas fa-rotate-right"></i>
+                    <span>Try Again</span>
+                </button>
+            </div>
+        `;
+
+        showSection(resultSection);
+
+        // Staggered reveal
+        setTimeout(() => {
+            document.getElementById('scoreWrap').classList.add('revealed');
+            animateCounter(document.getElementById('scoreNum'), total, 1500);
+        }, 200);
+
+        setTimeout(() => {
+            document.getElementById('titleWrap').classList.add('revealed');
+        }, 500);
+
+        setTimeout(() => {
+            document.getElementById('roastText').classList.add('revealed');
+        }, 800);
+
+        setTimeout(() => {
+            document.getElementById('breakdown').classList.add('revealed');
+            // Animate breakdown bars
+            document.querySelectorAll('.breakdown-bar').forEach(bar => {
+                bar.style.width = Math.min(100, parseFloat(bar.dataset.width)) + '%';
+            });
+        }, 950);
+
+        setTimeout(() => {
+            document.getElementById('resultActions').classList.add('revealed');
+        }, 1100);
+
+        // Confetti
+        setTimeout(() => launchConfetti(), 600);
+
+        // Wire share & retry
+        document.getElementById('shareBtn').addEventListener('click', () => {
+            const text = `I got ${r.emoji} ${r.title} (${total}/100) on How Cooked Am I?`;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Copied to clipboard!');
+            }).catch(() => {
+                showToast('Could not copy — try manually!');
+            });
+        });
+
+        document.getElementById('retryBtn').addEventListener('click', resetQuiz);
+    }
+
+    // ---- Toast ----
+    function showToast(msg) {
+        toastText.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
+    // ---- Reset Quiz ----
+    function resetQuiz() {
+        // Reset theme
+        setTheme('#ff2d55', '255, 45, 85', '#ff2d55', '#7c3aed', '#06b6d4');
+        // Reset scores
+        scores = questions.map(q => q.value);
+        currentQ = 0;
+        // Clear result
+        resultContainer.innerHTML = '';
+        // Show hero
+        showSection(heroSection);
+    }
+
+    // ---- Particle System ----
+    function initParticles() {
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let w, h, particles = [];
+        const COUNT = 55;
+
+        function resize() {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        // Create particles
+        for (let i = 0; i < COUNT; i++) {
+            particles.push({
+                x: Math.random() * w,
+                y: Math.random() * h,
+                r: Math.random() * 1.8 + 0.5,
+                vx: (Math.random() - 0.5) * 0.3,
+                vy: -(Math.random() * 0.4 + 0.1),
+                alpha: Math.random() * 0.35 + 0.05,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+
+        function getNeonColor() {
+            const style = getComputedStyle(document.documentElement);
+            return style.getPropertyValue('--neon').trim() || '#ff2d55';
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, w, h);
+            const color = getNeonColor();
+            const time = Date.now() * 0.001;
+
+            for (const p of particles) {
+                p.x += p.vx + Math.sin(time + p.phase) * 0.15;
+                p.y += p.vy;
+
+                // Wrap around
+                if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+                if (p.x < -10) p.x = w + 10;
+                if (p.x > w + 10) p.x = -10;
+
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, Math.max(0.1, p.r), 0, Math.PI * 2);
+                ctx.fillStyle = color;
+                ctx.globalAlpha = p.alpha;
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            requestAnimationFrame(draw);
+        }
+        draw();
+    }
+
+    // ---- Confetti System ----
+    function launchConfetti() {
+        const canvas = document.getElementById('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const colors = ['#ff2d55', '#ff6b8a', '#c850c0', '#00f0ff', '#00ff88', '#ffaa00', '#ff4444', '#ffffff'];
+        const pieces = [];
+        const COUNT = 180;
+
+        for (let i = 0; i < COUNT; i++) {
+            const angle = (Math.random() * Math.PI * 2);
+            const speed = Math.random() * 12 + 4;
+            pieces.push({
+                x: canvas.width / 2,
+                y: canvas.height / 2,
+                vx: Math.cos(angle) * speed * (0.6 + Math.random() * 0.8),
+                vy: Math.sin(angle) * speed * (0.6 + Math.random() * 0.8) - 4,
+                w: Math.random() * 10 + 4,
+                h: Math.random() * 6 + 3,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                rot: Math.random() * 360,
+                rotV: (Math.random() - 0.5) * 12,
+                alpha: 1,
+                gravity: 0.25 + Math.random() * 0.1
+            });
+        }
+
+        let frame = 0;
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let alive = false;
+
+            for (const p of pieces) {
+                if (p.alpha <= 0.01) continue;
+                alive = true;
+
+                p.vy += p.gravity;
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vx *= 0.99;
+                p.rot += p.rotV;
+
+                if (frame > 40) p.alpha -= 0.012;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rot * Math.PI) / 180);
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                ctx.restore();
+            }
+
+            frame++;
+            if (alive && frame < 300) {
+                requestAnimationFrame(draw);
+            } else {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+        draw();
+    }
+
+    // ---- Event Listeners ----
+    startBtn.addEventListener('click', () => {
+        showSection(quizSection);
+        setTimeout(() => showQuestion(0, 'forward'), 100);
+    });
+
+    prevBtn.addEventListener('click', () => {
+        if (currentQ > 0) {
+            currentQ--;
+            showQuestion(currentQ, 'backward');
+        }
+    });
+
+    nextBtn.addEventListener('click', () => {
+        if (currentQ < questions.length - 1) {
+            currentQ++;
+            showQuestion(currentQ, 'forward');
+        } else {
+            showResult();
+        }
+    });
+
+    // ---- Init ----
+    initParallax();
+    initCardTilt();
+    initParticles();
+    </script>
+</body>
+</html>
